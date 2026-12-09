@@ -174,7 +174,8 @@ Monero is private by default (unlike Bitcoin):
 # PLANNED: Future implementation
 
 # Install Monero
-wget https://www.monero.project.org/downloads/monero-linux-x64-v0.18.0.tar.bz2
+# Download the current Linux CLI release from the official site,
+# https://www.getmonero.org/downloads/ , and check its hash there before unpacking.
 tar xf monero-linux-x64-v0.18.0.tar.bz2
 ./monerod --start-mining-daemon  # Run full node
 
