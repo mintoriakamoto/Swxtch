@@ -28,7 +28,7 @@ Result: Payment completely anonymous (mathematically)
 ### Download Monero GUI Wallet
 
 ```bash
-# Visit: https://www.monero.project.org/downloads/
+# Visit: https://www.getmonero.org/downloads/
 
 # Or install via package manager
 apt-get install monero-gui
@@ -37,7 +37,7 @@ apt-get install monero-gui
 brew install monero-gui
 
 # Windows
-# Download from monero.project.org
+# Download from https://www.getmonero.org/downloads/
 ```
 
 ### Step 1: Create Wallet
@@ -98,7 +98,8 @@ Settings → Wallet:
 
 ```bash
 # Download
-wget https://www.monero.project.org/downloads/monero-linux-x64-v0.18.3.0.tar.bz2
+# Download the current Linux CLI release from the official site,
+# https://www.getmonero.org/downloads/ , and check its hash there before unpacking.
 tar xf monero-linux-x64-v0.18.3.0.tar.bz2
 cd monero-linux-x64-v0.18.3.0/
 
