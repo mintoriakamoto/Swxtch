@@ -17,6 +17,7 @@ import os
 from pathlib import Path
 from typing import Tuple, Optional, Dict
 from datetime import datetime
+from ._time import utcnow
 
 PRIVACY_CONFIG_DIR = Path.home() / ".swxtch" / "privacy"
 PRIVACY_CONFIG_FILE = PRIVACY_CONFIG_DIR / "privacy.json"
@@ -161,7 +162,7 @@ def configure_dhcp_privacy(iface: str) -> Tuple[bool, str]:
             "dhcp_client_id_randomized": True,
             "send_hostname_disabled": True,
             "random_hostname": random_hostname,
-            "configured_at": datetime.utcnow().isoformat(),
+            "configured_at": utcnow().isoformat(),
         }
 
         with open(PRIVACY_CONFIG_FILE, "w") as f:
@@ -208,7 +209,7 @@ def configure_dns_privacy(provider: str = "cloudflare") -> Tuple[bool, str]:
                 "dns_server": dns_ip,
                 "dnssec_enabled": True,
                 "tls_required": True,
-                "configured_at": datetime.utcnow().isoformat(),
+                "configured_at": utcnow().isoformat(),
             }
 
             try:
@@ -308,7 +309,7 @@ def block_webrtc_leaks() -> Tuple[bool, str]:
 def get_privacy_status() -> Dict:
     """Get comprehensive privacy status across all vectors."""
     status = {
-        "timestamp": datetime.utcnow().isoformat(),
+        "timestamp": utcnow().isoformat(),
         "dhcp_privacy": False,
         "dns_privacy": False,
         "ipv4_protected": False,

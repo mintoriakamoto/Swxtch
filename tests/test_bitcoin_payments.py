@@ -12,6 +12,7 @@ from swxtch.bitcoin_payments import (
     LicenseKey,
     get_bitcoin_manager,
 )
+from swxtch._time import utcnow
 
 
 class TestBitcoinPaymentManager:
@@ -79,9 +80,9 @@ class TestBitcoinPaymentManager:
     def test_license_key_expiration_30_days(self):
         """Test license key expires exactly 30 days after generation."""
         mgr = BitcoinPaymentManager()
-        before_gen = datetime.utcnow()
+        before_gen = utcnow()
         license_key = mgr.generate_license_key("tx_test", "[BITCOIN_WALLET_MASKED]")
-        after_gen = datetime.utcnow()
+        after_gen = utcnow()
 
         expires = datetime.fromisoformat(license_key.expires_at)
         generated = datetime.fromisoformat(license_key.generated_at)
@@ -122,7 +123,7 @@ class TestBitcoinPaymentManager:
 
         # Manually expire the license
         tx_id = "tx_expired"
-        past_time = (datetime.utcnow() - timedelta(days=1)).isoformat()
+        past_time = (utcnow() - timedelta(days=1)).isoformat()
         mgr.payment_history[tx_id]["expires_at"] = past_time
         mgr._save_payment_history()
 
@@ -207,7 +208,7 @@ class TestBitcoinPaymentManager:
         license_key = mgr.generate_license_key("tx_renewal", "[BITCOIN_WALLET_MASKED]")
 
         # Expire the license
-        past_time = (datetime.utcnow() - timedelta(days=1)).isoformat()
+        past_time = (utcnow() - timedelta(days=1)).isoformat()
         mgr.payment_history["tx_renewal"]["expires_at"] = past_time
         mgr._save_payment_history()
 

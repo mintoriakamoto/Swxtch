@@ -24,6 +24,7 @@ from pathlib import Path
 from typing import Dict, List, Tuple, Optional
 from dataclasses import dataclass
 import logging
+from ._time import utcnow
 
 LOG_DIR = Path("/var/log/swxtch")
 LOG_DIR.mkdir(parents=True, exist_ok=True)
@@ -232,7 +233,7 @@ class TLSFingerprintManager:
             "user_agent_rotating": True,
             "profiles_generated": self.profile_count,
             "openssl_available": self.openssl_available,
-            "timestamp": __import__("datetime").datetime.utcnow().isoformat(),
+            "timestamp": utcnow().isoformat(),
         }
 
 

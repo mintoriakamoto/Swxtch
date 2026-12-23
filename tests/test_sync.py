@@ -20,6 +20,7 @@ from swxtch.sync import (
     get_sync_manager,
     PROTOCOL_VERSION,
 )
+from swxtch._time import utc_timestamp
 
 
 @pytest.fixture(autouse=True)
@@ -189,7 +190,7 @@ class TestSyncMessage:
             message_type=SyncMessageType.MAC_ROTATION_SYNC,
             sender_id="fake_device",
             receiver_id=manager.device_id,
-            timestamp=datetime.utcnow().timestamp() - 7200,  # 2 hours old
+            timestamp=utc_timestamp() - 7200,  # 2 hours old
             sequence=1,
             payload={},
             signature="dummy",
@@ -349,11 +350,11 @@ class TestRotationState:
             interface="wlan0",
             current_mac="aa:bb:cc:dd:ee:ff",
             current_ip="10.0.0.50",
-            last_rotation_time=datetime.utcnow().timestamp(),
+            last_rotation_time=utc_timestamp(),
             rotation_count=5,
             sequence_number=1,
             device_id="test_device",
-            timestamp=datetime.utcnow().timestamp(),
+            timestamp=utc_timestamp(),
         )
 
         assert state.interface == "wlan0"

@@ -27,6 +27,7 @@ import logging
 from cryptography.fernet import Fernet
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
+from ._time import utcnow
 
 try:
     from .payment_anonymity import get_anonymous_router
@@ -142,7 +143,7 @@ class BitcoinPaymentManager:
             "amount_btc": PAYMENT_AMOUNT_SATOSHI / 100_000_000,
             "description": "Swxtch Premium License (30-day)",
             "request_id": secrets.token_hex(16),
-            "created_at": datetime.utcnow().isoformat(),
+            "created_at": utcnow().isoformat(),
             "qr_code_uri": self._generate_bip21_uri(),
         }
         logger.info(f"Generated payment request: {request['request_id']}")
@@ -160,7 +161,7 @@ class BitcoinPaymentManager:
         key_random = secrets.token_urlsafe(33)[:44]
         full_key = f"{LICENSE_KEY_PREFIX}{key_random}"
 
-        now = datetime.utcnow()
+        now = utcnow()
         expires_at = now + timedelta(days=LICENSE_VALIDITY_DAYS)
 
         license_key = LicenseKey(
@@ -196,8 +197,8 @@ class BitcoinPaymentManager:
             if data.get("license_key") == key:
                 if data.get("status") == "active":
                     expires_at = datetime.fromisoformat(data.get("expires_at", ""))
-                    if datetime.utcnow() < expires_at:
-                        days_left = (expires_at - datetime.utcnow()).days
+                    if utcnow() < expires_at:
+                        days_left = (expires_at - utcnow()).days
                         return True, f"✓ License valid ({days_left} days remaining)"
                     else:
                         return False, "License expired - renewal required"
@@ -223,7 +224,7 @@ class BitcoinPaymentManager:
             if confirmed:
                 self.payment_history[transaction_id] = {
                     "status": "confirmed",
-                    "verified_at": datetime.utcnow().isoformat(),
+                    "verified_at": utcnow().isoformat(),
                     "verification_method": "tor_anonymous",
                 }
                 self._save_payment_history()
@@ -271,7 +272,7 @@ class BitcoinPaymentManager:
             "payment_amount_satoshi": PAYMENT_AMOUNT_SATOSHI,
             "payment_amount_btc": PAYMENT_AMOUNT_SATOSHI / 100_000_000,
             "license_validity_days": LICENSE_VALIDITY_DAYS,
-            "timestamp": datetime.utcnow().isoformat(),
+            "timestamp": utcnow().isoformat(),
         }
 
     def generate_renewal_invoice(self, license_key: str) -> Tuple[bool, Dict]:
@@ -279,7 +280,7 @@ class BitcoinPaymentManager:
         for tx_id, data in self.payment_history.items():
             if data.get("license_key") == license_key:
                 expires_at = datetime.fromisoformat(data.get("expires_at", ""))
-                if datetime.utcnow() >= expires_at:
+                if utcnow() >= expires_at:
                     renewal_request = self.generate_payment_request()
                     renewal_request["renewal_of"] = license_key
                     renewal_request["previous_expiration"] = data.get("expires_at")

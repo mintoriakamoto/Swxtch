@@ -3,6 +3,10 @@ name = "swxtch"
 version = "0.1.0"
 description = "Rotate your Wi-Fi MAC address on Linux, like iOS's Private Wi-Fi Address"
 requires-python = ">=3.10"
+dependencies = [
+    "cryptography>=41.0",
+    "requests>=2.28",
+]
 
 [project.optional-dependencies]
 test = ["pytest>=7.0", "pytest-cov>=4.0"]

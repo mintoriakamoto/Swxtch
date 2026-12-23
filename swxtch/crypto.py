@@ -29,6 +29,7 @@ from cryptography.hazmat.primitives.ciphers.aead import ChaCha20Poly1305, AESGCM
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 from cryptography.hazmat.backends import default_backend
+from ._time import utcnow, utc_timestamp
 
 LOG_DIR = Path("/var/log/swxtch")
 CRYPTO_DIR = Path.home() / ".swxtch" / "crypto"
@@ -150,7 +151,7 @@ class PostQuantumCrypto:
         Session keys expire after 24 hours for maximum security.
         New sessions get fresh random keys, preventing key reuse.
         """
-        now = datetime.utcnow().timestamp()
+        now = utc_timestamp()
 
         # Check if session key needs refresh
         if (
@@ -187,7 +188,7 @@ class PostQuantumCrypto:
             nonce=nonce,
             tag=ciphertext[-TAG_SIZE:],
             algorithm="ChaCha20-Poly1305",
-            timestamp=datetime.utcnow().timestamp(),
+            timestamp=utc_timestamp(),
         )
 
     def decrypt_chacha20_poly1305(
@@ -201,7 +202,7 @@ class PostQuantumCrypto:
             cipher = ChaCha20Poly1305(key)
 
             # Replay protection: verify timestamp is recent
-            age = datetime.utcnow().timestamp() - encrypted.timestamp
+            age = utc_timestamp() - encrypted.timestamp
             if age > (SESSION_KEY_LIFETIME_HOURS * 3600):
                 return None
 
@@ -232,7 +233,7 @@ class PostQuantumCrypto:
             nonce=nonce,
             tag=ciphertext[-TAG_SIZE:],
             algorithm="AES-256-GCM",
-            timestamp=datetime.utcnow().timestamp(),
+            timestamp=utc_timestamp(),
         )
 
     def decrypt_aes256_gcm(
@@ -245,7 +246,7 @@ class PostQuantumCrypto:
             key = self.get_session_key()
             cipher = AESGCM(key)
 
-            age = datetime.utcnow().timestamp() - encrypted.timestamp
+            age = utc_timestamp() - encrypted.timestamp
             if age > (SESSION_KEY_LIFETIME_HOURS * 3600):
                 return None
 
@@ -354,7 +355,7 @@ class PostQuantumCrypto:
             ],
             "pfs_enabled": True,
             "key_rotation_days": KEY_ROTATION_DAYS,
-            "timestamp": datetime.utcnow().isoformat(),
+            "timestamp": utcnow().isoformat(),
         }
 
 
@@ -373,7 +374,7 @@ def get_crypto() -> PostQuantumCrypto:
 def verify_mac_change(old_mac: str, new_mac: str, interface: str) -> dict:
     """Verify MAC address change and log encrypted record."""
     crypto = get_crypto()
-    timestamp = datetime.utcnow().isoformat()
+    timestamp = utcnow().isoformat()
 
     record = {
         "type": "mac_change",
@@ -392,7 +393,7 @@ def verify_mac_change(old_mac: str, new_mac: str, interface: str) -> dict:
 def verify_ip_change(old_ip: Optional[str], new_ip: str, interface: str) -> dict:
     """Verify IP address change and log encrypted record."""
     crypto = get_crypto()
-    timestamp = datetime.utcnow().isoformat()
+    timestamp = utcnow().isoformat()
 
     record = {
         "type": "ip_change",
@@ -414,7 +415,7 @@ def log_verification(mac_record: dict, ip_record: dict) -> None:
 
     log_file = LOG_DIR / "changes.log"
     log_entry = {
-        "timestamp": datetime.utcnow().isoformat(),
+        "timestamp": utcnow().isoformat(),
         "mac": mac_record,
         "ip": ip_record,
     }

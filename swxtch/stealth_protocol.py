@@ -24,6 +24,7 @@ from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from cryptography.hazmat.backends import default_backend
 import logging
+from ._time import utcnow
 
 LOG_DIR = Path("/var/log/swxtch")
 LOG_DIR.mkdir(parents=True, exist_ok=True)
@@ -231,7 +232,7 @@ class StealthProtocol:
             "traffic_analysis_resistance": "Perfect (every packet unique)",
             "geolocation_possible": False,
             "protocol_identifiable": False,
-            "timestamp": __import__("datetime").datetime.utcnow().isoformat(),
+            "timestamp": utcnow().isoformat(),
         }
 
 

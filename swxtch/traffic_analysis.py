@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Tuple, Dict, Optional
 from dataclasses import dataclass
 import logging
+from ._time import utcnow
 
 LOG_DIR = Path("/var/log/swxtch")
 LOG_DIR.mkdir(parents=True, exist_ok=True)
@@ -203,7 +204,7 @@ class TrafficAnalysisManager:
             "burst_randomization_enabled": self.config.burst_randomization,
             "packets_sent": self.packets_sent,
             "bytes_padded": self.bytes_padded,
-            "timestamp": __import__("datetime").datetime.utcnow().isoformat(),
+            "timestamp": utcnow().isoformat(),
         }
 
     def configure_all_analysis_prevention(self) -> Tuple[bool, str]:
