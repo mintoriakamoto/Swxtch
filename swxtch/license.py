@@ -18,6 +18,7 @@ import re
 from pathlib import Path
 from datetime import datetime, timedelta
 from typing import Optional, Tuple
+from ._time import utcnow
 
 LICENSE_DIR = Path.home() / ".swxtch"
 LICENSE_FILE = LICENSE_DIR / "license.json"
@@ -31,10 +32,10 @@ def get_trial_start() -> datetime:
     if LICENSE_FILE.exists():
         with open(LICENSE_FILE) as f:
             data = json.load(f)
-            return datetime.fromisoformat(data.get("trial_start", datetime.utcnow().isoformat()))
+            return datetime.fromisoformat(data.get("trial_start", utcnow().isoformat()))
 
     # First run: start trial period
-    trial_start = datetime.utcnow()
+    trial_start = utcnow()
     license_data = {
         "trial_start": trial_start.isoformat(),
         "status": "trial",
@@ -52,14 +53,14 @@ def is_trial_active() -> bool:
     """Check if 7-day free trial is still active."""
     trial_start = get_trial_start()
     trial_end = trial_start + timedelta(days=7)
-    return datetime.utcnow() < trial_end
+    return utcnow() < trial_end
 
 
 def get_trial_remaining() -> int:
     """Get remaining trial days (0 if expired)."""
     trial_start = get_trial_start()
     trial_end = trial_start + timedelta(days=7)
-    remaining = (trial_end - datetime.utcnow()).days
+    remaining = (trial_end - utcnow()).days
     return max(0, remaining)
 
 
@@ -187,7 +188,7 @@ def activate_license_key(key: str) -> Tuple[bool, str]:
     subscription_data = {
         "type": "subscription",
         "license_key": key,
-        "activated_at": datetime.utcnow().isoformat(),
+        "activated_at": utcnow().isoformat(),
         "status": "active",
         "key_type": "live" if key.startswith("sk_live_") else "prod",
     }

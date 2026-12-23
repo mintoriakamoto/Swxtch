@@ -12,30 +12,34 @@ from swxtch.bitcoin_payments import (
     LicenseKey,
     get_bitcoin_manager,
 )
+from swxtch._time import utcnow
 
 
 class TestBitcoinPaymentManager:
     """Test Bitcoin payment manager functionality."""
 
     @pytest.fixture(autouse=True)
-    def setup(self):
-        """Reset global instance and payment history before each test."""
+    def setup(self, tmp_path, monkeypatch):
+        """Give each test its own log folder and keep it off the network.
+
+        The fixture used to delete /var/log/swxtch/bitcoin_payments.json, the
+        real payment history, and one test queried live block explorers.
+        """
+        import requests
+
         import swxtch.bitcoin_payments
-        from pathlib import Path
 
         swxtch.bitcoin_payments._bitcoin_manager = None
+        monkeypatch.setattr(swxtch.bitcoin_payments, "LOG_DIR", tmp_path)
 
-        # Remove payment history file if it exists
-        log_dir = Path("/var/log/swxtch")
-        payments_log = log_dir / "bitcoin_payments.json"
-        if payments_log.exists():
-            payments_log.unlink()
+        def no_network(self, *args, **kwargs):
+            raise requests.exceptions.ConnectionError("network disabled in tests")
+
+        monkeypatch.setattr(requests.Session, "request", no_network)
 
         yield
 
         swxtch.bitcoin_payments._bitcoin_manager = None
-        if payments_log.exists():
-            payments_log.unlink()
 
     def test_bitcoin_manager_initialization(self):
         """Test manager initializes with wallet address."""
@@ -79,9 +83,9 @@ class TestBitcoinPaymentManager:
     def test_license_key_expiration_30_days(self):
         """Test license key expires exactly 30 days after generation."""
         mgr = BitcoinPaymentManager()
-        before_gen = datetime.utcnow()
+        before_gen = utcnow()
         license_key = mgr.generate_license_key("tx_test", "[BITCOIN_WALLET_MASKED]")
-        after_gen = datetime.utcnow()
+        after_gen = utcnow()
 
         expires = datetime.fromisoformat(license_key.expires_at)
         generated = datetime.fromisoformat(license_key.generated_at)
@@ -122,7 +126,7 @@ class TestBitcoinPaymentManager:
 
         # Manually expire the license
         tx_id = "tx_expired"
-        past_time = (datetime.utcnow() - timedelta(days=1)).isoformat()
+        past_time = (utcnow() - timedelta(days=1)).isoformat()
         mgr.payment_history[tx_id]["expires_at"] = past_time
         mgr._save_payment_history()
 
@@ -207,7 +211,7 @@ class TestBitcoinPaymentManager:
         license_key = mgr.generate_license_key("tx_renewal", "[BITCOIN_WALLET_MASKED]")
 
         # Expire the license
-        past_time = (datetime.utcnow() - timedelta(days=1)).isoformat()
+        past_time = (utcnow() - timedelta(days=1)).isoformat()
         mgr.payment_history["tx_renewal"]["expires_at"] = past_time
         mgr._save_payment_history()
 

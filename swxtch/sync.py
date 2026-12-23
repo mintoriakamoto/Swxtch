@@ -31,6 +31,7 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.backends import default_backend
 
 from swxtch.crypto import get_crypto
+from ._time import utcnow, utc_timestamp
 
 SYNC_DIR = Path.home() / ".swxtch" / "sync"
 DEVICES_FILE = SYNC_DIR / "devices.json"
@@ -166,7 +167,7 @@ class DeviceSyncManager:
         data = {
             "version": PROTOCOL_VERSION,
             "devices": devices_data,
-            "saved_at": datetime.utcnow().isoformat(),
+            "saved_at": utcnow().isoformat(),
         }
 
         with open(DEVICES_FILE, "w") as f:
@@ -205,8 +206,8 @@ class DeviceSyncManager:
                 host=host,
                 port=port,
                 public_key=pub_key_hex,
-                paired_at=datetime.utcnow().timestamp(),
-                last_seen=datetime.utcnow().timestamp(),
+                paired_at=utc_timestamp(),
+                last_seen=utc_timestamp(),
             )
 
             # Store device
@@ -275,7 +276,7 @@ class DeviceSyncManager:
             message_type=message_type,
             sender_id=self.device_id,
             receiver_id=receiver_id,
-            timestamp=datetime.utcnow().timestamp(),
+            timestamp=utc_timestamp(),
             sequence=self.sequence_counter,
             payload=payload,
             signature="",  # Will be filled below
@@ -310,7 +311,7 @@ class DeviceSyncManager:
         device = self.devices[message.sender_id]
 
         # Verify timestamp (prevent replay attacks)
-        age = datetime.utcnow().timestamp() - message.timestamp
+        age = utc_timestamp() - message.timestamp
         if age > 3600:  # 1 hour
             logger.warning(f"Message too old: {age} seconds")
             return False
@@ -356,11 +357,11 @@ class DeviceSyncManager:
             interface=interface,
             current_mac=new_mac,
             current_ip=None,
-            last_rotation_time=datetime.utcnow().timestamp(),
+            last_rotation_time=utc_timestamp(),
             rotation_count=rotation_sequence,
             sequence_number=self.sequence_counter,
             device_id=self.device_id,
-            timestamp=datetime.utcnow().timestamp(),
+            timestamp=utc_timestamp(),
         )
 
         payload = asdict(state)
@@ -401,11 +402,11 @@ class DeviceSyncManager:
             interface=interface,
             current_mac=None,
             current_ip=new_ip,
-            last_rotation_time=datetime.utcnow().timestamp(),
+            last_rotation_time=utc_timestamp(),
             rotation_count=0,
             sequence_number=self.sequence_counter,
             device_id=self.device_id,
-            timestamp=datetime.utcnow().timestamp(),
+            timestamp=utc_timestamp(),
         )
 
         payload = {**asdict(state), "old_ip": old_ip}
@@ -480,7 +481,7 @@ class DeviceSyncManager:
             "devices": self.get_paired_devices(),
             "sync_enabled": len(self.devices) > 0,
             "sync_protocol_version": PROTOCOL_VERSION,
-            "timestamp": datetime.utcnow().isoformat(),
+            "timestamp": utcnow().isoformat(),
         }
 
 

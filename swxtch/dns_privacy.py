@@ -22,9 +22,11 @@ from pathlib import Path
 from typing import Tuple, Optional, Dict, List
 from dataclasses import dataclass
 import logging
+from ._paths import ensure_dir
+from ._time import utcnow
 
 LOG_DIR = Path("/var/log/swxtch")
-LOG_DIR.mkdir(parents=True, exist_ok=True)
+ensure_dir(LOG_DIR)
 logger = logging.getLogger(__name__)
 
 DNS_PROVIDERS = {
@@ -261,7 +263,7 @@ DNSSECNegativeTrustAnchors=
             "tor_available": self.providers_available.get("tor", False),
             "current_provider": self.current_provider,
             "providers_available": self.providers_available,
-            "timestamp": __import__("datetime").datetime.utcnow().isoformat(),
+            "timestamp": utcnow().isoformat(),
         }
 
         # Check DNSSEC

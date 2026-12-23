@@ -41,51 +41,51 @@ class TestTrialPeriod:
     """Test trial period checking."""
 
     @patch("swxtch.license.get_trial_start")
-    @patch("swxtch.license.datetime")
+    @patch("swxtch.license.utcnow")
     def test_trial_active_within_7_days(self, mock_datetime, mock_trial_start):
         """Should return True if within 7 days of trial start."""
         trial_start = datetime(2026, 9, 21, 0, 0, 0)
         current = datetime(2026, 9, 25, 0, 0, 0)  # 4 days later
 
         mock_trial_start.return_value = trial_start
-        mock_datetime.utcnow.return_value = current
+        mock_datetime.return_value = current
 
         assert is_trial_active() is True
 
     @patch("swxtch.license.get_trial_start")
-    @patch("swxtch.license.datetime")
+    @patch("swxtch.license.utcnow")
     def test_trial_expired_after_7_days(self, mock_datetime, mock_trial_start):
         """Should return False if after 7 days."""
         trial_start = datetime(2026, 9, 21, 0, 0, 0)
         current = datetime(2026, 9, 29, 0, 0, 1)  # 8 days, 1 second later
 
         mock_trial_start.return_value = trial_start
-        mock_datetime.utcnow.return_value = current
+        mock_datetime.return_value = current
 
         assert is_trial_active() is False
 
     @patch("swxtch.license.get_trial_start")
-    @patch("swxtch.license.datetime")
+    @patch("swxtch.license.utcnow")
     def test_trial_remaining_days(self, mock_datetime, mock_trial_start):
         """Should calculate remaining trial days correctly."""
         trial_start = datetime(2026, 9, 21, 0, 0, 0)
         current = datetime(2026, 9, 25, 12, 0, 0)  # 4.5 days later
 
         mock_trial_start.return_value = trial_start
-        mock_datetime.utcnow.return_value = current
+        mock_datetime.return_value = current
 
         remaining = get_trial_remaining()
         assert remaining == 2  # 2 full days remaining
 
     @patch("swxtch.license.get_trial_start")
-    @patch("swxtch.license.datetime")
+    @patch("swxtch.license.utcnow")
     def test_trial_remaining_zero_after_expiry(self, mock_datetime, mock_trial_start):
         """Should return 0 after trial expires."""
         trial_start = datetime(2026, 9, 21, 0, 0, 0)
         current = datetime(2026, 9, 30, 0, 0, 0)  # 9 days later
 
         mock_trial_start.return_value = trial_start
-        mock_datetime.utcnow.return_value = current
+        mock_datetime.return_value = current
 
         remaining = get_trial_remaining()
         assert remaining == 0
