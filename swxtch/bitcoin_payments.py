@@ -27,6 +27,7 @@ import logging
 from cryptography.fernet import Fernet
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
+from ._paths import ensure_dir
 from ._time import utcnow
 
 try:
@@ -36,7 +37,7 @@ except ImportError:
     HAS_ANONYMITY = False
 
 LOG_DIR = Path("/var/log/swxtch")
-LOG_DIR.mkdir(parents=True, exist_ok=True)
+ensure_dir(LOG_DIR)
 logger = logging.getLogger(__name__)
 
 # Bitcoin wallet configuration (stored securely, not in code)

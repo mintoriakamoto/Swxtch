@@ -19,24 +19,27 @@ class TestBitcoinPaymentManager:
     """Test Bitcoin payment manager functionality."""
 
     @pytest.fixture(autouse=True)
-    def setup(self):
-        """Reset global instance and payment history before each test."""
+    def setup(self, tmp_path, monkeypatch):
+        """Give each test its own log folder and keep it off the network.
+
+        The fixture used to delete /var/log/swxtch/bitcoin_payments.json, the
+        real payment history, and one test queried live block explorers.
+        """
+        import requests
+
         import swxtch.bitcoin_payments
-        from pathlib import Path
 
         swxtch.bitcoin_payments._bitcoin_manager = None
+        monkeypatch.setattr(swxtch.bitcoin_payments, "LOG_DIR", tmp_path)
 
-        # Remove payment history file if it exists
-        log_dir = Path("/var/log/swxtch")
-        payments_log = log_dir / "bitcoin_payments.json"
-        if payments_log.exists():
-            payments_log.unlink()
+        def no_network(self, *args, **kwargs):
+            raise requests.exceptions.ConnectionError("network disabled in tests")
+
+        monkeypatch.setattr(requests.Session, "request", no_network)
 
         yield
 
         swxtch.bitcoin_payments._bitcoin_manager = None
-        if payments_log.exists():
-            payments_log.unlink()
 
     def test_bitcoin_manager_initialization(self):
         """Test manager initializes with wallet address."""

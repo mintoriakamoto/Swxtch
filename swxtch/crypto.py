@@ -29,6 +29,7 @@ from cryptography.hazmat.primitives.ciphers.aead import ChaCha20Poly1305, AESGCM
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 from cryptography.hazmat.backends import default_backend
+from ._paths import ensure_dir
 from ._time import utcnow, utc_timestamp
 
 LOG_DIR = Path("/var/log/swxtch")
@@ -37,7 +38,7 @@ KEYS_DIR = CRYPTO_DIR / "keys"
 MASTER_KEY_FILE = KEYS_DIR / "master.key"
 
 # Setup logging
-LOG_DIR.mkdir(parents=True, exist_ok=True)
+ensure_dir(LOG_DIR)
 logger = logging.getLogger(__name__)
 
 # Cryptographic parameters

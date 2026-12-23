@@ -24,10 +24,11 @@ from pathlib import Path
 from typing import Dict, List, Tuple, Optional
 from dataclasses import dataclass
 import logging
+from ._paths import ensure_dir
 from ._time import utcnow
 
 LOG_DIR = Path("/var/log/swxtch")
-LOG_DIR.mkdir(parents=True, exist_ok=True)
+ensure_dir(LOG_DIR)
 logger = logging.getLogger(__name__)
 
 # TLS 1.2 cipher suites (unordered, randomized per connection)
