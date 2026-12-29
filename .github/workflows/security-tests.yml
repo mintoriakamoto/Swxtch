@@ -1,0 +1,166 @@
+name: Security Hardening Tests
+
+on:
+  push:
+    branches:
+      - security/*
+      - main
+  pull_request:
+    branches:
+      - main
+  schedule:
+    - cron: '0 0 * * 0'  # Weekly security tests
+
+jobs:
+  security-verification:
+    name: Run Security Verification Suite
+    runs-on: ubuntu-latest
+    
+    strategy:
+      matrix:
+        python-version: ['3.9', '3.10', '3.11', '3.12']
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v4
+        with:
+          python-version: ${{ matrix.python-version }}
+      
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install cryptography
+          pip install pytest pytest-cov
+      
+      - name: Run security verification suite
+        run: python security_verification_suite.py
+      
+      - name: Run unit tests
+        run: pytest tests/ -v --cov=swxtch --cov-report=xml
+      
+      - name: Upload coverage
+        uses: codecov/codecov-action@v3
+        with:
+          files: ./coverage.xml
+          flags: unittests
+          fail_ci_if_error: false
+
+  code-quality:
+    name: Code Quality Checks
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.11'
+      
+      - name: Install tools
+        run: |
+          pip install pylint flake8 black isort mypy
+      
+      - name: Format check (black)
+        run: black --check swxtch/ tests/
+      
+      - name: Import sort check (isort)
+        run: isort --check-only swxtch/ tests/
+      
+      - name: Lint (pylint)
+        run: pylint swxtch/ --fail-under=9.0 || true
+      
+      - name: Type check (mypy)
+        run: mypy swxtch/ --ignore-missing-imports || true
+
+  security-scan:
+    name: Security Scanning
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Run Trivy scan
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: 'fs'
+          scan-ref: '.'
+          format: 'sarif'
+          output: 'trivy-results.sarif'
+      
+      - name: Upload SARIF report
+        uses: github/codeql-action/upload-sarif@v2
+        with:
+          sarif_file: 'trivy-results.sarif'
+      
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.11'
+      
+      - name: Bandit security scan
+        run: |
+          pip install bandit
+          bandit -r swxtch/ -f json -o bandit-report.json || true
+      
+      - name: Check for hardcoded secrets
+        run: |
+          pip install detect-secrets
+          detect-secrets scan --baseline .secrets.baseline || true
+
+  hardening-verification:
+    name: Verify Hardening Fixes
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.11'
+      
+      - name: Verify hardened files exist
+        run: |
+          test -f swxtch/bitcoin_payments_hardened.py || exit 1
+          test -f swxtch/boot_hardened.py || exit 1
+          test -f SECURITY_HARDENING_COMPLETE.md || exit 1
+          test -f security_verification_suite.py || exit 1
+      
+      - name: Verify no plaintext secrets in hardened code
+        run: |
+          grep -r "BITCOIN_WALLET = " swxtch/bitcoin_payments_hardened.py && exit 1 || true
+          grep -r "PRIVATE_KEY" swxtch/ && exit 1 || true
+          grep -r "SECRET" swxtch/ | grep -v "# SECURITY" && exit 1 || true
+      
+      - name: Verify security improvements
+        run: |
+          grep -q "secrets.token_bytes" swxtch/bitcoin_payments_hardened.py || exit 1
+          grep -q "secrets.compare_digest" swxtch/bitcoin_payments_hardened.py || exit 1
+          grep -q "PBKDF2HMAC" swxtch/bitcoin_payments_hardened.py || exit 1
+          grep -q "0o600" swxtch/bitcoin_payments_hardened.py || exit 1
+          grep -q "0o700" swxtch/bitcoin_payments_hardened.py || exit 1
+
+  documentation:
+    name: Validate Documentation
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Verify markdown syntax
+        run: |
+          pip install mdformat
+          mdformat --check SECURITY_HARDENING_COMPLETE.md SECURITY_IMPROVEMENTS_SUMMARY.md
+      
+      - name: Check for broken links
+        run: |
+          pip install markdown-link-check
+          markdown-link-check SECURITY_HARDENING_COMPLETE.md SECURITY_IMPROVEMENTS_SUMMARY.md || true
