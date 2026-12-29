@@ -30,7 +30,7 @@ from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 from cryptography.hazmat.backends import default_backend
 
-LOG_DIR = Path("/var/log/swxtch")
+LOG_DIR = Path.home() / ".swxtch" / "logs"
 CRYPTO_DIR = Path.home() / ".swxtch" / "crypto"
 KEYS_DIR = CRYPTO_DIR / "keys"
 MASTER_KEY_FILE = KEYS_DIR / "master.key"

@@ -11,7 +11,7 @@ from . import tls_fingerprint
 from . import traffic_analysis
 from .tui import main_curses
 from .license import check_license, get_license_info, get_subscription_status, activate_license_key
-from .bitcoin_payments import get_bitcoin_manager
+from .bitcoin_payments_hardened import get_bitcoin_manager
 
 TERMINALS = [
     ["x-terminal-emulator", "-e"],

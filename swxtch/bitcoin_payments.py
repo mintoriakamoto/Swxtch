@@ -34,7 +34,7 @@ try:
 except ImportError:
     HAS_ANONYMITY = False
 
-LOG_DIR = Path("/var/log/swxtch")
+LOG_DIR = Path.home() / ".swxtch" / "logs"
 LOG_DIR.mkdir(parents=True, exist_ok=True)
 logger = logging.getLogger(__name__)
 

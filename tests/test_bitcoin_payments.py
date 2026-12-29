@@ -6,7 +6,7 @@ import tempfile
 from pathlib import Path
 from datetime import datetime, timedelta
 from unittest.mock import patch, MagicMock
-from swxtch.bitcoin_payments import (
+from swxtch.bitcoin_payments_hardened import (
     BitcoinPaymentManager,
     BitcoinPayment,
     LicenseKey,
@@ -20,10 +20,10 @@ class TestBitcoinPaymentManager:
     @pytest.fixture(autouse=True)
     def setup(self):
         """Reset global instance and payment history before each test."""
-        import swxtch.bitcoin_payments
+        import swxtch.bitcoin_payments_hardened
         from pathlib import Path
 
-        swxtch.bitcoin_payments._bitcoin_manager = None
+        swxtch.bitcoin_payments_hardened._bitcoin_manager = None
 
         # Remove payment history file if it exists
         log_dir = Path("/var/log/swxtch")
@@ -33,7 +33,7 @@ class TestBitcoinPaymentManager:
 
         yield
 
-        swxtch.bitcoin_payments._bitcoin_manager = None
+        swxtch.bitcoin_payments_hardened._bitcoin_manager = None
         if payments_log.exists():
             payments_log.unlink()
 
@@ -246,8 +246,8 @@ class TestBitcoinPaymentManager:
         key1 = mgr1.generate_license_key("tx_persist", "[BITCOIN_WALLET_MASKED]")
 
         # Create new manager instance (simulates restart)
-        import swxtch.bitcoin_payments
-        swxtch.bitcoin_payments._bitcoin_manager = None
+        import swxtch.bitcoin_payments_hardened
+        swxtch.bitcoin_payments_hardened._bitcoin_manager = None
         mgr2 = get_bitcoin_manager()
 
         # Verify key is still valid in new instance
@@ -358,8 +358,8 @@ class TestBitcoinPaymentManager:
         key1 = mgr1.generate_license_key("tx_persist_encrypt", "[BITCOIN_WALLET_MASKED]")
 
         # Create new manager instance (simulates restart)
-        import swxtch.bitcoin_payments
-        swxtch.bitcoin_payments._bitcoin_manager = None
+        import swxtch.bitcoin_payments_hardened
+        swxtch.bitcoin_payments_hardened._bitcoin_manager = None
         mgr2 = BitcoinPaymentManager()
 
         # Verify encrypted data was persisted and decrypted correctly
@@ -386,8 +386,8 @@ class TestBitcoinPaymentManager:
             f.write(tampered_content)
 
         # Try to load tampered data
-        import swxtch.bitcoin_payments
-        swxtch.bitcoin_payments._bitcoin_manager = None
+        import swxtch.bitcoin_payments_hardened
+        swxtch.bitcoin_payments_hardened._bitcoin_manager = None
         mgr_tampered = BitcoinPaymentManager()
 
         # Should return empty dict due to decryption failure

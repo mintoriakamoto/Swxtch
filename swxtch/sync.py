@@ -35,7 +35,7 @@ from swxtch.crypto import get_crypto
 SYNC_DIR = Path.home() / ".swxtch" / "sync"
 DEVICES_FILE = SYNC_DIR / "devices.json"
 PAIRING_FILE = SYNC_DIR / "pairing.json"
-SYNC_LOG_FILE = Path("/var/log/swxtch") / "sync.log"
+SYNC_LOG_FILE = Path.home() / ".swxtch" / "logs" / "sync.log"
 
 # Setup logging
 SYNC_DIR.mkdir(parents=True, exist_ok=True)
