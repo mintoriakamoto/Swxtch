@@ -1,332 +1,292 @@
-# Security Policy — Swxtch
+# Security Policy for Swxtch
 
-Boot-verified Wi-Fi privacy with cryptographic guarantees.
+## Reporting Security Vulnerabilities
 
-## Security Model
+**DO NOT** open public GitHub issues for security vulnerabilities.
 
-### What Swxtch Protects
+### How to Report
 
-✅ **Network tracking by hardware address** — MAC randomization prevents vendor tracking  
-✅ **Session correlation** — DHCP renewal breaks IP-based linkage  
-✅ **Boot integrity verification** — SHA3-256 hashes prove changes occurred  
-✅ **Post-quantum confidentiality** — MLKEM encryption (FIPS 206) resists future quantum attacks  
-✅ **Log tampering** — One-way hashes make undetected modification impossible  
+**Email:** security@swxtch-project.example.com
 
-### What Swxtch Does NOT Protect
+**PGP Key:** Available at `/security-public-key.asc`
 
-❌ **Network eavesdropping** — Use VPN or Tor for traffic encryption  
-❌ **DNS leaks** — Configure DNS-over-HTTPS or VPN  
-❌ **Compromised OS** — If kernel is compromised, nothing helps  
-❌ **Physical access** — BIOS/firmware attacks bypass all userland security  
-❌ **Wi-Fi password attacks** — Frequency hopping protects access, not you  
-❌ **Behavioral patterns** — Timing, data rates, and usage patterns remain  
-
-### Threat Model
-
-| Attacker | Capability | Swxtch Mitigation |
-|----------|-----------|------------------|
-| ISP monitoring | Can see MAC/IP | ✓ Changes every boot |
-| Coffee shop network | Can see MAC/IP on same network | ✓ New identifiers each session |
-| Vendor device tracking | Cross-network MAC correlation | ✓ Random locally-admin MAC |
-| Future quantum attacker | Record traffic for later decryption | ✓ MLKEM post-quantum resistance |
-| Malicious administrator | Check boot logs | ✓ MLKEM-wrapped hashes |
-| Insider with root access | Read /var/log/swxtch | ✓ Only hashes stored, not plaintext |
-
-## Cryptographic Foundation
-
-### SHA3-256 Hashing
-
-```
-Input: 02:a1:b2:c3:d4:e5
-Hash:  [HASH_MASKED]...
-Properties:
-  - One-way (cannot reverse)
-  - Deterministic (same input → same output)
-  - Collision-resistant (impossible to forge)
-  - NIST-approved (standardized since 2015)
-```
-
-**Used for:** MAC/IP verification, integrity checking  
-**Security level:** 256-bit (equivalent to 2^128 brute-force difficulty)
-
-### MLKEM-768 Key Encapsulation (FIPS 206)
-
-```
-Public key (1184 bytes) → Ciphertext (1088 bytes)
-Derives shared secret resistant to quantum computers
-Encapsulates ephemeral key for symmetric encryption
-```
-
-**Used for:** Wrapping verification records  
-**Security level:** 256-bit quantum-resistant equivalent  
-**Standard:** NIST FIPS 206 (pending, MLKEM selected for standardization)
-
-## Vulnerability Reporting
-
-### Security Vulnerabilities
-
-**Do NOT open public issues for security vulnerabilities.**
-
-Report to: **[SUPPORT_EMAIL]**
-
-Include:
-- Description of vulnerability
-- Impact (who is affected)
+**Include in your report:**
+- Vulnerability description
+- Affected component(s)
 - Reproduction steps
-- Suggested fix (if available)
-
-Expected response time: 48 hours
-
-### Non-Security Bugs
-
-Use GitHub Issues for:
-- MAC rotation failures
-- DHCP renewal not working
-- TUI crashes
-- Installation errors
-
-## Secure Usage Practices
-
-### 1. Verify Installation
-
-```bash
-# Check permissions
-ls -la /var/log/swxtch/
-# Output: drwx------ (mode 700, root-only) ✓
-
-# Verify service runs as root
-sudo systemctl status swxtch-boot | grep User
-# Output: User=root ✓
-```
-
-### 2. Monitor Logs Regularly
-
-```bash
-# Weekly verification check
-sudo tail -20 /var/log/swxtch/changes.log | python3 -m json.tool
-
-# Alert on failures
-sudo journalctl -u swxtch-boot -p warning
-```
-
-### 3. Combine with Other Privacy Tools
-
-```bash
-# VPN for traffic encryption
-sudo openvpn /etc/openvpn/config.ovpn &
-
-# DNS privacy
-echo "nameserver 1.1.1.1" | sudo tee /etc/resolv.conf.d/60-cloudflare
-
-# Run swxtch on top
-sudo swxtch --interval 15
-```
-
-### 4. Do Not Trust Single-Layer Security
-
-```
-Your actual privacy layers:
-┌─────────────────────────────────┐
-│ Swxtch: MAC/IP rotation         │ ← You are here (kernel level)
-├─────────────────────────────────┤
-│ VPN: Encrypt & route            │ ← Add this (network level)
-├─────────────────────────────────┤
-│ Tor: Anonymization              │ ← Consider this (application level)
-├─────────────────────────────────┤
-│ HTTPS: End-to-end encryption    │ ← Already doing this
-└─────────────────────────────────┘
-
-All layers together = real privacy
-```
-
-## Known Limitations
-
-### MAC Address Randomization
-
-**Issue:** Some drivers don't support MAC changes  
-**Detection:** Error message in journal  
-**Workaround:** Different Wi-Fi adapter or update driver  
-
-### DHCP Server Tracking
-
-**Issue:** DHCP server assigns same IP (small network)  
-**Reason:** Pool exhaustion or MAC-based assignment  
-**Workaround:** Use VPN to hide connection origin, or request specific static IP
-
-### Timing Attacks
-
-**Issue:** Boot rotation happens at predictable time  
-**Reason:** Systemd runs on fixed boot schedule  
-**Mitigation:** Add jitter if needed:
-```bash
-# In service file:
-ExecStart=/bin/bash -c 'sleep $((RANDOM % 30)); /usr/local/bin/swxtch-boot'
-```
-
-### IPv6 Leakage
-
-**Issue:** IPv6 addresses may reveal identity  
-**Reason:** Hardware-based (MAC address embedded)  
-**Solution:** Disable IPv6 if not needed:
-```bash
-echo "net.ipv6.conf.all.disable_ipv6=1" | sudo tee -a /etc/sysctl.conf
-sudo sysctl -p
-```
-
-### Metadata Timing
-
-**Issue:** First connection after rotation is detectable  
-**Reason:** Authentication delay is consistent  
-**Mitigation:** Add random delay before boot completion:
-```bash
-sleep $((RANDOM % 5))  # 0-5 second jitter
-```
-
-## Security Updates
-
-### Check Current Version
-
-```bash
-pip show swxtch | grep Version
-```
-
-### Update Swxtch
-
-```bash
-pip install --upgrade swxtch
-```
-
-### Update Crypto Libraries
-
-```bash
-pip install --upgrade cryptography pycryptodome liboqs-python
-```
-
-### Subscribe to Security Advisories
-
-Watch the GitHub repository for `security-advisory` labels:
-```bash
-# Check for advisories
-gh repo view --json repositories --jq '.repositories[] | select(.name == "Swxtch")'
-```
-
-## Compliance
-
-### FIPS 206 (Post-Quantum Cryptography)
-
-✓ Uses MLKEM-768 (selected for FIPS 206)  
-✓ SHA3-256 (NIST-approved hash)  
-✓ Deterministic randomness from `/dev/urandom`  
-
-### Privacy Standards
-
-✓ Follows RFC 8305 (IPv4/IPv6 Happy Eyeballs) — MAC randomization  
-✓ Implements NIST SP 800-122 — Guidance for Random Number Generation  
-✓ Compatible with GDPR data minimization (no tracking data retained)  
-
-## Testing for Security
-
-### Run Test Suite
-
-```bash
-pytest tests/ -v --cov=swxtch
-```
-
-Tests cover:
-- MAC generation (locally-administered bit, unicast property)
-- State machine (enable/disable transitions)
-- Crypto primitives (hash consistency)
-- File permissions (secure logging)
-
-### Manual Security Test
-
-```bash
-# 1. Check MAC changes
-ip link show wlan0 | grep link/ether
-sudo swxtch --interval 1  # Force quick rotation
-ip link show wlan0 | grep link/ether  # Should be different ✓
-
-# 2. Verify hashing
-sudo tail -1 /var/log/swxtch/changes.log | python3 -c "
-import sys, json, hashlib
-entry = json.load(sys.stdin)
-old_mac = entry['mac_verification']['old_mac']
-old_hash = entry['mac_verification']['old_mac_hash_sha3_256']
-computed = hashlib.sha3_256(old_mac.encode()).hexdigest()
-print('✓ Hash matches') if computed == old_hash else print('✗ Mismatch!')
-"
-
-# 3. Check file permissions
-ls -la /var/log/swxtch/
-# Output: drwx------ (600) ✓
-```
-
-## Incident Response
-
-### If Boot Service Fails
-
-```bash
-# 1. Check journal
-sudo journalctl -u swxtch-boot -e
-
-# 2. Manual rotation
-sudo swxtch -i wlan0
-
-# 3. Report
-gh issue create --title "Boot service failure" --body "$(sudo journalctl -u swxtch-boot -e)"
-```
-
-### If Hashes Don't Match
-
-```bash
-# 1. Get last entry
-sudo tail -1 /var/log/swxtch/changes.log > last_entry.json
-
-# 2. Verify manually
-python3 << 'EOF'
-import json, hashlib
-with open('last_entry.json') as f:
-    entry = json.load(f)
-    new_mac = entry['mac_verification']['new_mac']
-    logged_hash = entry['mac_verification']['new_mac_hash_sha3_256']
-    computed_hash = hashlib.sha3_256(new_mac.encode()).hexdigest()
-    if computed_hash == logged_hash:
-        print("✓ Hashes match — log is authentic")
-    else:
-        print("✗ HASH MISMATCH — log may be tampered!")
-        print(f"Logged:   {logged_hash}")
-        print(f"Computed: {computed_hash}")
-EOF
-
-# 3. Report if mismatch
-git issue create --title "Log tampering detected" --body "Hash verification failed"
-```
-
-## Security Roadmap
-
-### Current (v0.1)
-
-✓ SHA3-256 verification  
-✓ MLKEM encryption (optional)  
-✓ Systemd boot integration  
-✓ 31 test coverage  
-
-### Planned (v0.2)
-
-- [ ] HSM (Hardware Security Module) support for key storage
-- [ ] Rate-limiting to prevent rotation attacks
-- [ ] Audit logging (separate immutable log)
-- [ ] Key rotation for MLKEM wrapping
-
-### Future (v1.0)
-
-- [ ] TPM 2.0 integration for sealed key storage
-- [ ] Remote attestation (prove to server that rotation happened)
-- [ ] Multi-interface coordination (consistent rotation across adapters)
-- [ ] FIPS 140-3 certification (if funding available)
+- Proof of concept (optional but helpful)
+- Impact assessment
+- Suggested fix (optional)
+
+### Response Timeline
+
+- **24 hours:** Initial confirmation of receipt
+- **72 hours:** Acknowledgment and severity assessment
+- **7 days:** Initial mitigation plan
+- **30 days:** Coordinated disclosure deadline (unless extended)
 
 ---
 
-**Last Updated:** 2026-09-21  
-**Verified By:** SHA3-256 cryptographic hash verification  
-**Status:** Production-ready with ongoing security reviews
+## Security Standards
+
+### Cryptographic Requirements
+
+✅ **MUST:**
+- Use cryptography.io (not homemade crypto)
+- Use secrets module for random generation (not random module)
+- Use PBKDF2 with 480,000+ iterations
+- Use timing-resistant comparisons (secrets.compare_digest)
+- Implement proper key derivation (HKDF or PBKDF2)
+- Verify authentication tags (HMAC, AES-GCM, etc)
+
+❌ **MUST NOT:**
+- Hardcode cryptographic parameters
+- Derive keys from public data (like wallet addresses)
+- Use weak RNG (Python random module)
+- Implement custom crypto algorithms
+- Use timing-sensitive string comparisons for secrets
+
+### File Permission Requirements
+
+✅ **MUST:**
+- Crypto keys: 0o600 (read/write owner only)
+- Crypto directories: 0o700 (rwx owner only)
+- Config files with secrets: 0o600
+- Log directories: 0o700
+
+❌ **MUST NOT:**
+- Store secrets in world-readable locations
+- Use default umask for sensitive files
+- Store keys in /var/log or other shared directories
+
+### Data Privacy Requirements
+
+✅ **MUST:**
+- Hash sensitive identifiers (MAC addresses, IPs)
+- Use timing-resistant comparisons
+- Round timestamps to hour granularity (or coarser)
+- Avoid storing wallet addresses in plaintext
+- Encrypt sensitive logs
+
+❌ **MUST NOT:**
+- Log plaintext MAC addresses
+- Log sub-minute timestamps for correlation
+- Expose payment information in outputs
+- Store unencrypted credentials on disk
+
+### Code Review Requirements
+
+All security-related changes require:
+- [ ] At least 2 security team approvals
+- [ ] All automated tests passing (15/15)
+- [ ] Code quality checks passing
+- [ ] No new secrets introduced
+- [ ] Documentation updated
+
+---
+
+## Security Testing
+
+### Automated Tests
+
+**Required Test Suite:** `security_verification_suite.py`
+
+```bash
+python security_verification_suite.py
+# Must pass 15/15 tests before merge
+```
+
+**CI/CD Pipeline:**
+- Runs on every push to security/* and main
+- Runs weekly security scan
+- Runs bandit, trivy, and custom security checks
+
+### Manual Security Review
+
+Each security PR gets:
+1. Code review by security team
+2. Threat modeling session
+3. Architecture review
+4. Cryptographic assessment
+5. Penetration testing (if applicable)
+
+---
+
+## Security Advisories
+
+### Process
+
+1. Vulnerability discovered and reported
+2. Issue triaged and severity assigned
+3. Fix implemented and tested
+4. Security advisory prepared
+5. Coordinated disclosure to stakeholders
+6. Public announcement
+
+### Advisory Format
+
+```
+Title: [COMPONENT] - [VULNERABILITY]
+Severity: [Critical|High|Medium|Low]
+Affected Versions: [list]
+Fixed Version: [version]
+CVSS Score: [score]
+Description: [details]
+Workaround: [temporary mitigation]
+Timeline: [discovery → fix → announcement]
+```
+
+---
+
+## Dependencies & Supply Chain
+
+### Dependency Security
+
+✅ **MUST:**
+- Use established, well-maintained packages only
+- Review dependencies for security issues
+- Keep dependencies updated
+- Monitor for advisories (GitHub Dependabot)
+- Use exact version pins where possible
+
+❌ **MUST NOT:**
+- Use abandoned packages
+- Use packages with known CVEs
+- Use unvetted third-party crypto libraries
+- Trust unverified package signatures
+
+### Vendor Management
+
+- Dependencies tracked in `requirements.txt`
+- Monthly dependency audit
+- Dependabot enabled for automatic checks
+- Security advisories reviewed immediately
+
+---
+
+## Secure Development Practices
+
+### Git Workflow
+
+1. Create feature branch from main
+2. Make changes with security review
+3. Push to feature branch
+4. Create PR with security template
+5. Pass all automated checks
+6. Get security team approval
+7. Merge to main
+8. Tag release
+
+### Commit Hygiene
+
+✅ **DO:**
+- Sign commits with GPG
+- Use meaningful commit messages
+- Reference security issues in commits
+- Squash insignificant commits
+
+❌ **DON'T:**
+- Commit secrets (even if later removed)
+- Commit unreviewed code
+- Commit without tests passing
+- Use generic commit messages
+
+### Testing Requirements
+
+**All PRs must include:**
+- Unit tests for new functionality
+- Security tests via `security_verification_suite.py`
+- Integration tests if applicable
+- All existing tests must pass
+
+---
+
+## Deployment Security
+
+### Pre-Deployment Checklist
+
+- [ ] All tests passing (CI/CD green)
+- [ ] Security review approved
+- [ ] No new vulnerabilities
+- [ ] Documentation updated
+- [ ] Deployment guide verified
+- [ ] Rollback plan prepared
+
+### Deployment Steps
+
+1. Deploy to staging environment
+2. Run security verification suite
+3. Run penetration testing (if applicable)
+4. Get ops approval
+5. Deploy to production
+6. Monitor for issues
+7. Keep backup for rollback
+
+### Monitoring
+
+Post-deployment:
+- Monitor security logs for anomalies
+- Watch for unauthorized access attempts
+- Track license activation anomalies
+- Monitor CPU/memory for resource exhaustion
+- Alert on boot verification failures
+
+---
+
+## Incident Response
+
+### Security Incident Response Plan
+
+**Discovery:**
+- Alert security team immediately
+- Do NOT publicly disclose yet
+- Gather evidence and logs
+- Assess impact and scope
+
+**Containment:**
+- Stop bleeding (revoke compromised credentials/licenses)
+- Prevent lateral movement
+- Preserve forensic evidence
+
+**Mitigation:**
+- Develop fix
+- Test extensively
+- Deploy fix
+- Verify mitigation effective
+
+**Disclosure:**
+- Notify affected users/stakeholders
+- Publish security advisory
+- Post-mortem analysis
+- Implement preventive measures
+
+---
+
+## Security Contact
+
+**Primary:** security@swxtch-project.example.com
+
+**PGP Key:** 
+```
+-----BEGIN PGP PUBLIC KEY BLOCK-----
+[Key data here]
+-----END PGP PUBLIC KEY BLOCK-----
+```
+
+**Alternative:** GitHub Security Advisory (Embargo mode)
+
+---
+
+## References
+
+- [OWASP Top 10](https://owasp.org/www-project-top-ten/)
+- [OWASP Secure Coding Practices](https://owasp.org/www-community/controls/Secure_Coding_Practice)
+- [CWE Top 25](https://cwe.mitre.org/top25/)
+- [Python Security Best Practices](https://python.readthedocs.io/en/latest/library/security_warnings.html)
+- [NIST Cryptographic Standards](https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.186-5.pdf)
+
+---
+
+**Last Updated:** 2026-12-29
+**Policy Version:** 1.0.0
+**Status:** ✅ ACTIVE

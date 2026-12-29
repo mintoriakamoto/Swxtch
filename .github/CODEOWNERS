@@ -1,0 +1,28 @@
+# CODEOWNERS - Automatic code review assignment
+
+# Security-critical files require explicit security team review
+swxtch/bitcoin_payments*.py      @security-team
+swxtch/boot*.py                  @security-team
+swxtch/crypto.py                 @security-team
+swxtch/license.py                @security-team
+SECURITY*.md                     @security-team
+security_verification_suite.py   @security-team
+
+# Hardening documentation
+SECURITY_HARDENING_COMPLETE.md   @security-team
+SECURITY_IMPROVEMENTS_SUMMARY.md @security-team
+
+# CI/CD and automation
+.github/workflows/               @devops-team
+.github/ISSUE_TEMPLATE/          @maintainers
+
+# Testing
+tests/                           @qa-team
+
+# General repository files
+*.md                             @maintainers
+*.yml                            @devops-team
+*.yaml                           @devops-team
+
+# Default - all files
+*                                @maintainers
